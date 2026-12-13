@@ -12,19 +12,30 @@ import subprocess
 import time
 from pathlib import Path
 
+# Before any app imports during test discovery
+os.environ.setdefault("OUTPUT_DIRECTORY", "welcome_messages")
+
+
+def _prepend_module_paths():
+    project_root = Path(__file__).resolve().parent.parent
+    for sub in ("src", "src/dual_mode", "src/security"):
+        path = str(project_root / sub)
+        if path not in sys.path:
+            sys.path.insert(0, path)
+    return project_root
+
+
 def run_tests():
     """Run all tests with detailed reporting"""
     print("🧪 Starting Slack Intro Bot Test Suite")
     print("=" * 50)
     
-    # Add project root to Python path
-    project_root = Path(__file__).parent
-    sys.path.insert(0, str(project_root))
+    project_root = _prepend_module_paths()
     
     # Discover and run tests
     loader = unittest.TestLoader()
     start_dir = project_root / 'tests'
-    suite = loader.discover(start_dir, pattern='test_*.py')
+    suite = loader.discover(str(start_dir), pattern='test_*.py')
     
     # Run tests with detailed output
     runner = unittest.TextTestRunner(
@@ -55,7 +66,8 @@ def run_tests():
     if result.errors:
         print("\n🚨 Test Errors:")
         for test, traceback in result.errors:
-            print(f"  - {test}: {traceback.split('\\n')[-2].strip()}")
+            last_line = traceback.strip().splitlines()[-1]
+            print(f"  - {test}: {last_line}")
     
     # Success/failure status
     if result.wasSuccessful():
@@ -96,9 +108,7 @@ def run_specific_test(test_name):
     """Run a specific test module"""
     print(f"🎯 Running specific test: {test_name}")
     
-    # Add project root to Python path
-    project_root = Path(__file__).parent
-    sys.path.insert(0, str(project_root))
+    _prepend_module_paths()
     
     # Load specific test
     loader = unittest.TestLoader()
@@ -114,15 +124,13 @@ def lint_code():
     print("🔍 Running code linting...")
     
     try:
-        # Run flake8 if available
         result = subprocess.run([
-            'flake8', 
-            'daily_intros.py', 
-            'user_profile_search.py', 
-            'mcp_adapter.py', 
-            'config.py',
-            '--max-line-length=120',
-            '--ignore=E501,W503'
+            sys.executable,
+            '-m',
+            'flake8',
+            'src',
+            'tests',
+            'daily_intros.py',
         ], capture_output=True, text=True)
         
         if result.returncode == 0:
@@ -131,6 +139,7 @@ def lint_code():
         else:
             print("❌ Code linting failed:")
             print(result.stdout)
+            print(result.stderr)
             return 1
             
     except FileNotFoundError:

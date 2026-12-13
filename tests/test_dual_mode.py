@@ -5,12 +5,6 @@ Test script to demonstrate dual-mode functionality
 This script tests both Cursor IDE mode and Claude Code mode detection.
 """
 
-import sys
-import os
-
-# Add current directory to path
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-
 from intro_extraction_api import (
     detect_execution_environment,
     generate_mcp_request,
@@ -37,7 +31,7 @@ def test_environment_detection():
         print("   ⚠️  Unknown environment")
     
     print()
-    return env
+    assert env in ("cursor", "mcp", "unknown")
 
 
 def test_cursor_mode():
@@ -111,7 +105,8 @@ def run_all_tests():
     print()
     
     # Test 1: Environment Detection
-    env = test_environment_detection()
+    test_environment_detection()
+    env = detect_execution_environment()
     
     # Test 2: Cursor Mode
     test_cursor_mode()

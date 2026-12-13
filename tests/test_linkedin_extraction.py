@@ -4,13 +4,7 @@ Test suite for LinkedIn extraction functionality
 """
 
 import unittest
-import sys
-import os
-
-# Add parent directory to path for imports
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from user_profile_search import extract_linkedin_link, search_user_profile_for_linkedin
+from user_profile_search import extract_linkedin_link
 from daily_intros import extract_linkedin_link as daily_extract_linkedin_link
 
 class TestLinkedInExtraction(unittest.TestCase):

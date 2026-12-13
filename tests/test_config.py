@@ -8,12 +8,7 @@ import os
 import tempfile
 import shutil
 from datetime import datetime
-from unittest.mock import patch
-
-import sys
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from config import Config, SlackConfig, LinkedInConfig, OutputConfig
+from config import Config, SlackConfig, LinkedInConfig
 
 class TestConfig(unittest.TestCase):
     """Test configuration management functionality"""
@@ -31,6 +26,7 @@ class TestConfig(unittest.TestCase):
     
     def test_default_config(self):
         """Test default configuration values"""
+        # OUTPUT_DIRECTORY is set to welcome_messages in tests/conftest.py before imports.
         config = Config()
         
         # Test Slack config defaults

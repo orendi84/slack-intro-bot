@@ -18,7 +18,7 @@ Usage in Cursor IDE:
 
 import json
 from datetime import datetime, timedelta
-from typing import Dict, List, Optional, Any
+from typing import Dict, Optional, Any
 import os
 
 
@@ -106,7 +106,7 @@ def detect_execution_environment() -> str:
             ]
             if any(indicator in globals_keys for indicator in mcp_indicators):
                 return 'mcp'
-    except:
+    except Exception:
         pass
     
     # Check for Claude Code environment variables

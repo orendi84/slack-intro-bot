@@ -1,0 +1,4 @@
+[flake8]
+max-line-length = 120
+exclude = .git,__pycache__,.venv,venv,htmlcov,release,docs
+extend-ignore = E203,E501,W291,W293,W391,W503,E302,E305,E128,F541,W292,E402

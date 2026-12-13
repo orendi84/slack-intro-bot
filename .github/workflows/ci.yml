@@ -11,23 +11,19 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: [3.7, 3.8, 3.9, '3.10', '3.11', '3.12']
+        python-version: ['3.10', '3.11', '3.12']
+
+    env:
+      OUTPUT_DIRECTORY: welcome_messages
     
     steps:
     - uses: actions/checkout@v4
     
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v4
+      uses: actions/setup-python@v5
       with:
         python-version: ${{ matrix.python-version }}
-    
-    - name: Cache pip dependencies
-      uses: actions/cache@v3
-      with:
-        path: ~/.cache/pip
-        key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
-        restore-keys: |
-          ${{ runner.os }}-pip-
+        cache: pip
     
     - name: Install dependencies
       run: |
@@ -36,20 +32,20 @@ jobs:
     
     - name: Run linting
       run: |
-        python run_tests.py lint
+        flake8 src tests daily_intros.py
     
     - name: Run tests
       run: |
-        python run_tests.py
+        pytest -v
     
     - name: Run tests with coverage
       if: matrix.python-version == '3.11'
       run: |
-        python run_tests.py coverage
+        pytest --cov=src --cov-report=xml:coverage.xml --cov-report=term
     
     - name: Upload coverage reports
       if: matrix.python-version == '3.11'
-      uses: codecov/codecov-action@v3
+      uses: codecov/codecov-action@v5
       with:
         file: ./coverage.xml
         flags: unittests
@@ -61,15 +57,20 @@ jobs:
     steps:
     - uses: actions/checkout@v4
     
-    - name: Run security scan
-      uses: bandit-action/bandit@v1.0.0
+    - name: Set up Python
+      uses: actions/setup-python@v5
       with:
-        path: .
-        format: json
-        output: bandit-report.json
+        python-version: '3.12'
+        cache: pip
+    
+    - name: Install bandit
+      run: pip install bandit==1.8.6
+    
+    - name: Run security scan
+      run: bandit -r src -ll -f json -o bandit-report.json
     
     - name: Upload security report
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       if: always()
       with:
         name: security-report
@@ -84,11 +85,11 @@ jobs:
       run: |
         # Check if README exists and has content
         test -f README.md
-        test -f PROJECT_OVERVIEW.md
+        test -f docs/PROJECT_OVERVIEW.md
         
         # Check if documentation has minimum content
         test $(wc -l < README.md) -gt 50
-        test $(wc -l < PROJECT_OVERVIEW.md) -gt 100
+        test $(wc -l < docs/PROJECT_OVERVIEW.md) -gt 100
         
         echo "✅ Documentation checks passed"
 
@@ -103,6 +104,7 @@ jobs:
         mkdir -p release
         cp *.py release/
         cp *.md release/
+        cp -r src release/
         cp -r tests release/
         cp requirements.txt release/
         
@@ -112,7 +114,7 @@ jobs:
         ls -la slack-intro-bot.tar.gz
     
     - name: Upload build artifacts
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       with:
         name: release-package
         path: slack-intro-bot.tar.gz

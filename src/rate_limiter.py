@@ -178,8 +178,6 @@ def rate_limited(func: Callable) -> Callable:
 
 # Example usage and testing
 if __name__ == "__main__":
-    import sys
-    
     # Configure logging
     logging.basicConfig(
         level=logging.INFO,

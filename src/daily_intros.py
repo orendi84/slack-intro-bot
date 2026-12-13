@@ -10,10 +10,8 @@ DUAL MODE SUPPORT:
 See DUAL_MODE_USAGE.md for detailed usage instructions
 """
 
-import json
 import re
 import os
-import sys
 from datetime import datetime, timedelta
 from typing import List, Dict, Optional
 

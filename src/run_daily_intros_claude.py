@@ -16,7 +16,7 @@ Usage in Claude Code:
 import sys
 import os
 from datetime import datetime, timedelta
-from typing import Dict, List, Optional, Any
+from typing import Dict, Optional
 
 # Add src to path for imports
 sys.path.insert(0, os.path.dirname(__file__))
