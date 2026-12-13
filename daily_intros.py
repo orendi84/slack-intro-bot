@@ -30,8 +30,8 @@ def __getattr__(name):
     return getattr(_src_module(), name)
 
 
-def main():
-    _src_module().main()
+def main(*args, **kwargs):
+    return _src_module().main(*args, **kwargs)
 
 
 if __name__ == "__main__":
