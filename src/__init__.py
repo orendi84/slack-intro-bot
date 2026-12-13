@@ -6,4 +6,3 @@ including daily intro extraction, user profile search, and configuration.
 """
 
 __version__ = "2.0.0"
-

@@ -10,16 +10,15 @@ from .intro_extraction_api import (
     detect_execution_environment,
     generate_mcp_request,
     extract_intros_mcp_mode,
-    extract_intros_auto
+    extract_intros_auto,
 )
 
 from .mcp_adapter import get_mcp_adapter
 
 __all__ = [
-    'detect_execution_environment',
-    'generate_mcp_request',
-    'extract_intros_mcp_mode',
-    'extract_intros_auto',
-    'get_mcp_adapter'
+    "detect_execution_environment",
+    "generate_mcp_request",
+    "extract_intros_mcp_mode",
+    "extract_intros_auto",
+    "get_mcp_adapter",
 ]
-
