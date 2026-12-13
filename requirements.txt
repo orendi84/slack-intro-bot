@@ -35,5 +35,5 @@ pydantic==2.9.2
 
 # HTTP requests with pinned versions for security
 requests==2.33.0
-urllib3==2.7.0
+urllib3==2.8.0
 certifi==2026.10.18
