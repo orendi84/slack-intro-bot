@@ -30,29 +30,35 @@ else:
 # Pre-compile regex patterns for better performance
 _LINKEDIN_PATTERNS = [
     # Handle URLs in angle brackets or parentheses first
-    re.compile(r'<https?://(?:www\.)?linkedin\.com/in/[^>]+>', re.IGNORECASE),
-    re.compile(r'\(https?://(?:www\.)?linkedin\.com/in/[^)]+\)', re.IGNORECASE),
+    re.compile(r"<https?://(?:www\.)?linkedin\.com/in/[^>]+>", re.IGNORECASE),
+    re.compile(r"\(https?://(?:www\.)?linkedin\.com/in/[^)]+\)", re.IGNORECASE),
     # Standard LinkedIn profile URLs - more restrictive pattern
-    re.compile(r'https?://(?:www\.)?linkedin\.com/in/[\w\-\.]+/?(?=\s|$|>|LinkedIn|linkedin)', re.IGNORECASE),
-    re.compile(r'https?://(?:www\.)?linkedin\.com/posts/[^\s>)\],]+', re.IGNORECASE),
+    re.compile(
+        r"https?://(?:www\.)?linkedin\.com/in/[\w\-\.]+/?(?=\s|$|>|LinkedIn|linkedin)",
+        re.IGNORECASE,
+    ),
+    re.compile(r"https?://(?:www\.)?linkedin\.com/posts/[^\s>)\],]+", re.IGNORECASE),
     # LinkedIn URLs without protocol - more restrictive
-    re.compile(r'(?:www\.)?linkedin\.com/in/[\w\-\.]+/?(?=\s|$|>|LinkedIn|linkedin)', re.IGNORECASE),
+    re.compile(
+        r"(?:www\.)?linkedin\.com/in/[\w\-\.]+/?(?=\s|$|>|LinkedIn|linkedin)", re.IGNORECASE
+    ),
     # Handle URLs with various punctuation
-    re.compile(r'https?://(?:www\.)?linkedin\.com/in/[\w\-\.]+/?', re.IGNORECASE),
+    re.compile(r"https?://(?:www\.)?linkedin\.com/in/[\w\-\.]+/?", re.IGNORECASE),
 ]
 
 # Pre-compile cleanup patterns
 _CLEANUP_PATTERNS = [
-    (re.compile(r'[.,;!?]+$'), ''),
-    (re.compile(r'LinkedIn>$'), ''),
-    (re.compile(r'linkedin>$', re.IGNORECASE), ''),
-    (re.compile(r'This$'), ''),
-    (re.compile(r'/+$'), '/'),
+    (re.compile(r"[.,;!?]+$"), ""),
+    (re.compile(r"LinkedIn>$"), ""),
+    (re.compile(r"linkedin>$", re.IGNORECASE), ""),
+    (re.compile(r"This$"), ""),
+    (re.compile(r"/+$"), "/"),
 ]
 
 # Cache for security manager and config
 _security_manager_cache = None
 _config_cache = None
+
 
 def _get_cached_security_manager():
     """Get cached security manager instance"""
@@ -65,6 +71,7 @@ def _get_cached_security_manager():
         _security_manager_cache = get_security_manager()
     return _security_manager_cache
 
+
 def _get_cached_config():
     """Get cached config instance"""
     global _config_cache
@@ -76,6 +83,7 @@ def _get_cached_config():
         _config_cache = Config()
     return _config_cache
 
+
 def extract_linkedin_link(text: str) -> Optional[str]:
     """Extract LinkedIn profile link from message text using pre-compiled patterns"""
     for pattern in _LINKEDIN_PATTERNS:
@@ -83,28 +91,45 @@ def extract_linkedin_link(text: str) -> Optional[str]:
         if match:
             url = match.group(0)
             # Clean up the URL
-            if url.startswith('<') and url.endswith('>'):
+            if url.startswith("<") and url.endswith(">"):
                 url = url[1:-1]
-            elif url.startswith('(') and url.endswith(')'):
+            elif url.startswith("(") and url.endswith(")"):
                 url = url[1:-1]
-            
+
             # Apply cleanup patterns
             for cleanup_pattern, replacement in _CLEANUP_PATTERNS:
                 url = cleanup_pattern.sub(replacement, url)
-            
+
             # Add protocol if missing
-            if not url.startswith('http'):
-                url = 'https://' + url
+            if not url.startswith("http"):
+                url = "https://" + url
             return url
     return None
 
+
 # Pre-define intro keywords as module constant for better performance
-_INTRO_KEYWORDS = frozenset([
-    'hi everyone', 'hello everyone', 'hey everyone', 'hey all', 'hi all',
-    'i\'m ', 'my name is', 'introduction', 'nice to meet',
-    'pleased to meet', 'excited to be here', 'happy to be here',
-    'i am', 'i have been', 'based', 'working', 'fun fact'
-])
+_INTRO_KEYWORDS = frozenset(
+    [
+        "hi everyone",
+        "hello everyone",
+        "hey everyone",
+        "hey all",
+        "hi all",
+        "i'm ",
+        "my name is",
+        "introduction",
+        "nice to meet",
+        "pleased to meet",
+        "excited to be here",
+        "happy to be here",
+        "i am",
+        "i have been",
+        "based",
+        "working",
+        "fun fact",
+    ]
+)
+
 
 def extract_first_name(real_name: str, username: str) -> str:
     """Extract first name from user data (optimized to avoid double split)"""
@@ -112,6 +137,7 @@ def extract_first_name(real_name: str, username: str) -> str:
         name_parts = real_name.split()
         return name_parts[0] if name_parts else real_name
     return username if username else "there"
+
 
 def is_intro_message(text: str) -> bool:
     """Check if message looks like an introduction using pre-defined keywords"""
@@ -122,57 +148,64 @@ def is_intro_message(text: str) -> bool:
 def parse_intro_message(message: Dict) -> Optional[Dict]:
     """Parse a Slack message to extract intro information with security validation"""
     security = _get_cached_security_manager()
-    
-    user = message.get('user', {})
-    text = message.get('text', '') or message.get('raw_text', '')
+
+    user = message.get("user", {})
+    text = message.get("text", "") or message.get("raw_text", "")
 
     if not is_intro_message(text):
         return None
 
     # Validate and sanitize input data
     raw_data = {
-        'real_name': user.get('real_name', ''),
-        'username': user.get('name', ''),
-        'message_text': text,
-        'timestamp': message.get('ts_time', ''),
-        'user_id': user.get('id', ''),
-        'permalink': message.get('permalink', '')
+        "real_name": user.get("real_name", ""),
+        "username": user.get("name", ""),
+        "message_text": text,
+        "timestamp": message.get("ts_time", ""),
+        "user_id": user.get("id", ""),
+        "permalink": message.get("permalink", ""),
     }
-    
+
     # Apply security validation and sanitization
     sanitized_data = security.validate_and_sanitize_input(raw_data)
-    
-    first_name = extract_first_name(sanitized_data['real_name'], sanitized_data['username'])
-    linkedin_link = extract_linkedin_link(sanitized_data['message_text'])
+
+    first_name = extract_first_name(sanitized_data["real_name"], sanitized_data["username"])
+    linkedin_link = extract_linkedin_link(sanitized_data["message_text"])
 
     # Note: Profile search will be done later for users without LinkedIn links
     profile_checked = False
 
     return {
-        'first_name': first_name,
-        'real_name': sanitized_data['real_name'],
-        'username': sanitized_data['username'],
-        'linkedin_link': linkedin_link,
-        'message_text': sanitized_data['message_text'],
-        'timestamp': sanitized_data['timestamp'],
-        'user_id': sanitized_data['user_id'],
-        'permalink': sanitized_data['permalink'],
-        'profile_checked': profile_checked
+        "first_name": first_name,
+        "real_name": sanitized_data["real_name"],
+        "username": sanitized_data["username"],
+        "linkedin_link": linkedin_link,
+        "message_text": sanitized_data["message_text"],
+        "timestamp": sanitized_data["timestamp"],
+        "user_id": sanitized_data["user_id"],
+        "permalink": sanitized_data["permalink"],
+        "profile_checked": profile_checked,
     }
+
 
 def generate_welcome_message(intro_data: Dict) -> str:
     """Generate personalized welcome message using cached config"""
     config = _get_cached_config()
-    first_name = intro_data['first_name'].capitalize()
+    first_name = intro_data["first_name"].capitalize()
     return config.welcome.template.format(first_name=first_name)
 
-def save_daily_intro_report(welcome_messages: List[tuple], output_dir: str = None, output_date: str = None, error_info: str = None):
+
+def save_daily_intro_report(
+    welcome_messages: List[tuple],
+    output_dir: str = None,
+    output_date: str = None,
+    error_info: str = None,
+):
     """Save daily intro report with security validation and optimized I/O"""
     # Use config default if not specified
     if output_dir is None:
         config = _get_cached_config()
         output_dir = config.output.output_directory
-    
+
     security = _get_cached_security_manager()
 
     # Validate output directory path (treat as directory, not file)
@@ -180,11 +213,11 @@ def save_daily_intro_report(welcome_messages: List[tuple], output_dir: str = Non
         raise ValueError(f"Invalid output directory path: {output_dir}")
 
     os.makedirs(output_dir, exist_ok=True)
-    date_str = output_date if output_date else datetime.now().strftime('%Y-%m-%d')
+    date_str = output_date if output_date else datetime.now().strftime("%Y-%m-%d")
 
     # Validate filename
     filename = f"daily_intros_{date_str}.md"
-    if not security.validator.validate_filename(filename, ['.md']):
+    if not security.validator.validate_filename(filename, [".md"]):
         raise ValueError(f"Invalid filename: {filename}")
 
     filepath = os.path.join(output_dir, filename)
@@ -197,7 +230,7 @@ def save_daily_intro_report(welcome_messages: List[tuple], output_dir: str = Non
     content_parts = [
         f"# Daily Introductions - {date_str}\n\n",
         f"Generated at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n",
-        "**🚀 This report was generated using LIVE Slack data via MCP Zapier integration!**\n\n"
+        "**🚀 This report was generated using LIVE Slack data via MCP Zapier integration!**\n\n",
     ]
 
     # Add error information if present
@@ -206,63 +239,66 @@ def save_daily_intro_report(welcome_messages: List[tuple], output_dir: str = Non
     elif not welcome_messages:
         content_parts.append("*No new introductions found in recent messages.*\n")
     else:
-        content_parts.extend([
-            f"## Summary\n\n",
-            f"Found **{len(welcome_messages)}** introduction(s) from recent days.\n\n",
-            "---\n\n"
-        ])
+        content_parts.extend(
+            [
+                f"## Summary\n\n",
+                f"Found **{len(welcome_messages)}** introduction(s) from recent days.\n\n",
+                "---\n\n",
+            ]
+        )
 
         for i, (intro_data, welcome_msg) in enumerate(welcome_messages, 1):
             intro_parts = [f"## {i}. {intro_data['real_name']}\n\n"]
-            
+
             # User info section
             intro_parts.append("### 👤 User Information\n")
             intro_parts.append(f"- **Name:** {intro_data['real_name']}\n")
             intro_parts.append(f"- **Username:** @{intro_data['username']}\n")
 
-            if intro_data['linkedin_link']:
-                source = " (from profile)" if intro_data.get('profile_checked') and intro_data['linkedin_link'] else ""
-                intro_parts.append(f"- **LinkedIn:** [{intro_data['linkedin_link']}]({intro_data['linkedin_link']}){source}\n")
+            if intro_data["linkedin_link"]:
+                source = (
+                    " (from profile)"
+                    if intro_data.get("profile_checked") and intro_data["linkedin_link"]
+                    else ""
+                )
+                intro_parts.append(
+                    f"- **LinkedIn:** [{intro_data['linkedin_link']}]({intro_data['linkedin_link']}){source}\n"
+                )
             else:
-                if intro_data.get('profile_checked'):
+                if intro_data.get("profile_checked"):
                     intro_parts.append("- **LinkedIn:** *Not found in message or Slack profile*\n")
                 else:
                     intro_parts.append("- **LinkedIn:** *Not provided*\n")
 
-            if intro_data.get('permalink'):
-                intro_parts.append(f"- **Message Link:** [View in Slack]({intro_data['permalink']})\n")
+            if intro_data.get("permalink"):
+                intro_parts.append(
+                    f"- **Message Link:** [View in Slack]({intro_data['permalink']})\n"
+                )
 
             intro_parts.append(f"- **Posted:** {intro_data.get('timestamp', 'Unknown')}\n\n")
 
             # Welcome message section
-            intro_parts.extend([
-                "### 💬 Draft Welcome Message\n\n",
-                "```\n",
-                welcome_msg,
-                "\n```\n\n"
-            ])
+            intro_parts.extend(
+                ["### 💬 Draft Welcome Message\n\n", "```\n", welcome_msg, "\n```\n\n"]
+            )
 
             # Original intro section
-            formatted_intro = intro_data['message_text'].replace('\n', '\n> ')
-            intro_parts.extend([
-                "### 📝 Original Introduction\n\n",
-                "> ",
-                formatted_intro,
-                "\n\n"
-            ])
+            formatted_intro = intro_data["message_text"].replace("\n", "\n> ")
+            intro_parts.extend(["### 📝 Original Introduction\n\n", "> ", formatted_intro, "\n\n"])
 
             if i < len(welcome_messages):
                 intro_parts.append("---\n\n")
-            
+
             content_parts.extend(intro_parts)
 
     # Write all content at once
-    with open(filepath, 'w', encoding='utf-8') as f:
-        f.write(''.join(content_parts))
+    with open(filepath, "w", encoding="utf-8") as f:
+        f.write("".join(content_parts))
 
     # Set restrictive permissions (owner read/write only)
     os.chmod(filepath, 0o600)
     return filepath
+
 
 def get_cutoff_timestamp(start_date=None):
     """Get the cutoff timestamp - either from parameter or yesterday's file"""
@@ -272,28 +308,34 @@ def get_cutoff_timestamp(start_date=None):
 
     # Auto-detect from the latest MD file by finding the most recent date in filename
     cutoff_timestamp = "2025-09-17T00:00:00.000Z"  # Default fallback
-    timestamp_pattern = re.compile(r'(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)')
-    date_pattern = re.compile(r'(\d{4}-\d{2}-\d{2})')
-    
+    timestamp_pattern = re.compile(r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)")
+    date_pattern = re.compile(r"(\d{4}-\d{2}-\d{2})")
+
     try:
         # Use os.scandir for better performance than glob
         config = _get_cached_config()
         welcome_dir = config.output.output_directory
         if not os.path.exists(welcome_dir):
             return cutoff_timestamp
-        
+
         md_files = []
         with os.scandir(welcome_dir) as entries:
             for entry in entries:
-                if entry.is_file() and entry.name.startswith("daily_intros_") and entry.name.endswith(".md"):
+                if (
+                    entry.is_file()
+                    and entry.name.startswith("daily_intros_")
+                    and entry.name.endswith(".md")
+                ):
                     md_files.append(entry.path)
-        
+
         if md_files:
             # Sort files by the date in their filename (not modification time)
-            md_files.sort(key=lambda x: date_pattern.search(x).group(1) if date_pattern.search(x) else "")
+            md_files.sort(
+                key=lambda x: date_pattern.search(x).group(1) if date_pattern.search(x) else ""
+            )
 
             # Find the most recent file that's not today (to avoid reading empty/partial files)
-            today_str = datetime.now().strftime('%Y-%m-%d')
+            today_str = datetime.now().strftime("%Y-%m-%d")
             latest_file = None
             for file in reversed(md_files):  # Start from latest
                 file_date_match = date_pattern.search(file)
@@ -308,17 +350,20 @@ def get_cutoff_timestamp(start_date=None):
             print(f"📅 Found latest MD file: {latest_file}")
 
             # Read file and find timestamps efficiently
-            with open(latest_file, 'r', encoding='utf-8') as f:
+            with open(latest_file, "r", encoding="utf-8") as f:
                 content = f.read()
                 # Find ALL timestamps in the file and use the latest one
                 timestamps = timestamp_pattern.findall(content)
                 if timestamps:
                     cutoff_timestamp = max(timestamps)
-                    print(f"📅 Auto-detected latest timestamp from {latest_file}: {cutoff_timestamp}")
+                    print(
+                        f"📅 Auto-detected latest timestamp from {latest_file}: {cutoff_timestamp}"
+                    )
     except Exception as e:
         print(f"⚠️  Could not parse latest MD file, using default cutoff: {e}")
 
     return cutoff_timestamp
+
 
 def get_messages_for_timestamp_range(start_timestamp, end_date=None):
     """Get messages for a specific timestamp range using Slack API search
@@ -327,11 +372,11 @@ def get_messages_for_timestamp_range(start_timestamp, end_date=None):
         tuple: (messages_list, error_message) where error_message is None if successful
     """
     # Extract date part once (more efficient than multiple splits)
-    start_date = start_timestamp.split('T', 1)[0]
+    start_date = start_timestamp.split("T", 1)[0]
 
     # Build search query based on date range using exact provided bounds
     if end_date:
-        end_date_part = end_date.split('T', 1)[0] if 'T' in end_date else end_date
+        end_date_part = end_date.split("T", 1)[0] if "T" in end_date else end_date
 
         if start_date == end_date_part:
             search_query = f"in:intros during:{start_date}"
@@ -349,7 +394,7 @@ def get_messages_for_timestamp_range(start_timestamp, end_date=None):
             instructions=f"Search for introduction messages in the intros channel using query: {search_query}",
             query=search_query,
             sort_by="timestamp",
-            sort_dir="desc"
+            sort_dir="desc",
         )
 
         # Check if result is None (indicates an error in mcp_adapter)
@@ -365,19 +410,19 @@ def get_messages_for_timestamp_range(start_timestamp, end_date=None):
             print("❌ Zapier quota exceeded - cannot retrieve messages")
             return [], error_msg
 
-        if result and 'results' in result:
+        if result and "results" in result:
             messages = []
-            for msg in result['results']:
+            for msg in result["results"]:
                 # Convert Zapier message format to our expected format
                 message = {
                     "user": {
-                        "id": msg['user']['id'],
-                        "real_name": msg['user']['real_name'],
-                        "name": msg['user']['name']
+                        "id": msg["user"]["id"],
+                        "real_name": msg["user"]["real_name"],
+                        "name": msg["user"]["name"],
                     },
-                    "text": msg.get('raw_text', msg.get('text', '')),
-                    "ts_time": msg['ts_time'],
-                    "permalink": msg['permalink']
+                    "text": msg.get("raw_text", msg.get("text", "")),
+                    "ts_time": msg["ts_time"],
+                    "permalink": msg["permalink"],
                 }
                 messages.append(message)
 
@@ -404,6 +449,7 @@ def get_messages_for_timestamp_range(start_timestamp, end_date=None):
         print(f"❌ Error searching Slack: {e}")
         return [], error_msg
 
+
 def print_usage():
     """Print usage information"""
     print("""
@@ -422,6 +468,7 @@ Examples:
   python3 daily_intros.py 2025-10-31
 """)
 
+
 def main(start_date=None, end_date=None, output_date=None):
     """
     Main function - call this to generate introduction report
@@ -438,15 +485,15 @@ def main(start_date=None, end_date=None, output_date=None):
 
     # Handle command line arguments (only output_date is honored)
     if len(sys.argv) > 1:
-        if sys.argv[1].lower() in ['help', '--help', '-h']:
+        if sys.argv[1].lower() in ["help", "--help", "-h"]:
             print_usage()
             return
         output_date = sys.argv[1]
 
     # Always compute local-time window: start = today-2, end = today+1
     today_local = datetime.now().date()
-    start_date_str = (today_local - timedelta(days=2)).strftime('%Y-%m-%d')
-    end_date_str = (today_local + timedelta(days=1)).strftime('%Y-%m-%d')
+    start_date_str = (today_local - timedelta(days=2)).strftime("%Y-%m-%d")
+    end_date_str = (today_local + timedelta(days=1)).strftime("%Y-%m-%d")
 
     print(f"📅 Using local date window: {start_date_str} to {end_date_str}")
 
@@ -473,30 +520,32 @@ def main(start_date=None, end_date=None, output_date=None):
     intro_data_list = []
     intro_data_by_username = {}  # Use dict for O(1) lookups instead of nested loop
     users_needing_profile_search = []  # Track users who need profile search (order preserved)
-    
+
     for i, message in enumerate(recent_messages, 1):
         print(f"\n📨 Processing message {i}:")
         intro_data = parse_intro_message(message)
         if intro_data:
             intro_data_list.append(intro_data)
-            username = intro_data['username']
+            username = intro_data["username"]
             intro_data_by_username[username] = intro_data
-            
+
             print(f"✅ Processed: {intro_data['first_name']}")
-            if intro_data['linkedin_link']:
+            if intro_data["linkedin_link"]:
                 print(f"   🔗 LinkedIn found in message: {intro_data['linkedin_link']}")
             else:
                 # This user needs profile search
-                user_id = message.get('user', {}).get('id', '')
+                user_id = message.get("user", {}).get("id", "")
                 if user_id:
                     users_needing_profile_search.append((user_id, username))
                     print(f"   ⏳ No LinkedIn in message - will search profile for {user_id}")
         else:
             print("❌ Not recognized as intro message")
-    
+
     # Phase 2: Profile search for users without LinkedIn links (optimized with O(1) dict lookup)
     if users_needing_profile_search:
-        print(f"\n🔄 Phase 2: Searching profiles for {len(users_needing_profile_search)} users without LinkedIn...")
+        print(
+            f"\n🔄 Phase 2: Searching profiles for {len(users_needing_profile_search)} users without LinkedIn..."
+        )
         for user_id, username in users_needing_profile_search:
             print(f"\n🔍 Searching profile for user {user_id} ({username})...")
             try:
@@ -504,7 +553,7 @@ def main(start_date=None, end_date=None, output_date=None):
                 if profile_linkedin:
                     # Update the intro data for this user using O(1) dict lookup
                     if username in intro_data_by_username:
-                        intro_data_by_username[username]['linkedin_link'] = profile_linkedin
+                        intro_data_by_username[username]["linkedin_link"] = profile_linkedin
                         print(f"✅ Found LinkedIn in profile: {profile_linkedin}")
                 else:
                     print(f"ℹ️  No LinkedIn found in profile for {username}")
@@ -512,8 +561,10 @@ def main(start_date=None, end_date=None, output_date=None):
                 print(f"⚠️  Error during profile search for {user_id}: {e}")
                 print(f"🏁 Profile search process completed with error for {user_id}")
     else:
-        print("\n✅ All users already have LinkedIn links in their messages - skipping profile search")
-    
+        print(
+            "\n✅ All users already have LinkedIn links in their messages - skipping profile search"
+        )
+
     # Phase 3: Generate welcome messages
     print(f"\n🔄 Phase 3: Generating welcome messages...")
     welcome_messages = []
@@ -521,7 +572,7 @@ def main(start_date=None, end_date=None, output_date=None):
         welcome_msg = generate_welcome_message(intro_data)
         welcome_messages.append((intro_data, welcome_msg))
         print(f"✅ Generated welcome for: {intro_data['first_name']}")
-        if intro_data['linkedin_link']:
+        if intro_data["linkedin_link"]:
             print(f"   🔗 LinkedIn: {intro_data['linkedin_link']}")
         else:
             print(f"   ❌ No LinkedIn found")
@@ -531,7 +582,9 @@ def main(start_date=None, end_date=None, output_date=None):
         filename = save_daily_intro_report(welcome_messages, output_date=output_date)
         print(f"\n💾 Report saved to: {filename}")
         print(f"📊 Total introductions: {len(welcome_messages)}")
-        print(f"🔗 LinkedIn profiles found: {sum(1 for intro_data, _ in welcome_messages if intro_data['linkedin_link'])}")
+        print(
+            f"🔗 LinkedIn profiles found: {sum(1 for intro_data, _ in welcome_messages if intro_data['linkedin_link'])}"
+        )
         return filename
     else:
         print("\n📭 No introductions found in date range")
@@ -539,6 +592,7 @@ def main(start_date=None, end_date=None, output_date=None):
         filename = save_daily_intro_report([], output_date=output_date)
         print(f"📁 Empty report saved to: {filename}")
         return filename
+
 
 if __name__ == "__main__":
     main()
