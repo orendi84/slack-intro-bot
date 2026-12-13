@@ -24,25 +24,25 @@ import os
 
 class IntroExtractionRequest:
     """Represents a request for intro extraction that can be executed in Claude Code"""
-    
+
     def __init__(self, start_date: Optional[str] = None, end_date: Optional[str] = None):
         self.start_date = start_date
         self.end_date = end_date
         self.request_id = datetime.now().strftime("%Y%m%d_%H%M%S")
-    
+
     def to_dict(self) -> Dict[str, Any]:
         """Convert request to dictionary format"""
         return {
             "request_id": self.request_id,
             "start_date": self.start_date,
             "end_date": self.end_date,
-            "timestamp": datetime.now().isoformat()
+            "timestamp": datetime.now().isoformat(),
         }
-    
+
     def to_json(self) -> str:
         """Convert request to JSON string"""
         return json.dumps(self.to_dict(), indent=2)
-    
+
     def generate_claude_code_prompt(self) -> str:
         """Generate a prompt that can be copied into Claude Code"""
         return f"""Please extract Slack introductions using the following parameters:
@@ -66,7 +66,7 @@ Use these MCP tools:
 - mcp_Zapier_slack_find_user_by_id
 - mcp_Zapier_slack_api_request_beta
 """
-    
+
     def _build_search_query(self) -> str:
         """Build Slack search query based on date parameters"""
         if self.start_date and self.end_date:
@@ -77,14 +77,14 @@ Use these MCP tools:
             return f"before:{self.end_date}"
         else:
             # Default to last 7 days
-            week_ago = (datetime.now() - timedelta(days=7)).strftime('%Y-%m-%d')
+            week_ago = (datetime.now() - timedelta(days=7)).strftime("%Y-%m-%d")
             return f"after:{week_ago}"
 
 
 def detect_execution_environment() -> str:
     """
     Detect if we're running in Claude Code (MCP available) or Cursor IDE
-    
+
     Returns:
         'mcp' if MCP tools are available
         'cursor' if running in Cursor IDE
@@ -95,79 +95,83 @@ def detect_execution_environment() -> str:
         # In Claude Code, MCP tools are available as functions
         # We can't directly check for them in Python, but we can use frame inspection
         import inspect
+
         frame = inspect.currentframe()
-        if frame and hasattr(frame, 'f_globals'):
+        if frame and hasattr(frame, "f_globals"):
             # Check for MCP tool signatures in globals
             globals_keys = frame.f_globals.keys()
             mcp_indicators = [
-                'mcp_Zapier_slack_find_message',
-                'mcp_zapier_slack_find_message',
-                '__mcp_tools__'  # Potential MCP environment marker
+                "mcp_Zapier_slack_find_message",
+                "mcp_zapier_slack_find_message",
+                "__mcp_tools__",  # Potential MCP environment marker
             ]
             if any(indicator in globals_keys for indicator in mcp_indicators):
-                return 'mcp'
+                return "mcp"
     except:
         pass
-    
+
     # Check for Claude Code environment variables
-    if os.getenv('CLAUDE_CODE_ENV') or os.getenv('MCP_SERVER_ACTIVE'):
-        return 'mcp'
-    
+    if os.getenv("CLAUDE_CODE_ENV") or os.getenv("MCP_SERVER_ACTIVE"):
+        return "mcp"
+
     # Default to Cursor IDE mode
-    return 'cursor'
+    return "cursor"
 
 
-def generate_mcp_request(start_date: Optional[str] = None, 
-                        end_date: Optional[str] = None,
-                        output_file: Optional[str] = None) -> str:
+def generate_mcp_request(
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    output_file: Optional[str] = None,
+) -> str:
     """
     Generate a request for intro extraction that can be run in Claude Code
-    
+
     Args:
         start_date: Start date in YYYY-MM-DD format
         end_date: End date in YYYY-MM-DD format
         output_file: Path to save the request JSON
-    
+
     Returns:
         Claude Code prompt as string
     """
     request = IntroExtractionRequest(start_date, end_date)
-    
+
     # Save request to file if specified
     if output_file:
-        os.makedirs(os.path.dirname(output_file) or '.', exist_ok=True)
-        with open(output_file, 'w') as f:
+        os.makedirs(os.path.dirname(output_file) or ".", exist_ok=True)
+        with open(output_file, "w") as f:
             f.write(request.to_json())
         print(f"📝 Request saved to: {output_file}")
-    
+
     prompt = request.generate_claude_code_prompt()
-    print("\n" + "="*60)
+    print("\n" + "=" * 60)
     print("📋 COPY THE FOLLOWING TO CLAUDE CODE:")
-    print("="*60)
+    print("=" * 60)
     print(prompt)
-    print("="*60)
-    
+    print("=" * 60)
+
     return prompt
 
 
-def extract_intros_mcp_mode(start_date: Optional[str] = None,
-                            end_date: Optional[str] = None) -> Dict[str, Any]:
+def extract_intros_mcp_mode(
+    start_date: Optional[str] = None, end_date: Optional[str] = None
+) -> Dict[str, Any]:
     """
     Extract intros directly using MCP tools (for use in Claude Code)
-    
+
     This function should only be called in Claude Code where MCP tools are available.
     In Cursor IDE, use generate_mcp_request() instead.
-    
+
     Args:
         start_date: Start date in YYYY-MM-DD format
         end_date: End date in YYYY-MM-DD format
-    
+
     Returns:
         Dictionary with extraction results
     """
     env = detect_execution_environment()
-    
-    if env == 'cursor':
+
+    if env == "cursor":
         print("⚠️  WARNING: Running in Cursor IDE mode")
         print("MCP tools are not directly available in this environment.")
         print("\nUse generate_mcp_request() instead to create a request for Claude Code:")
@@ -175,9 +179,9 @@ def extract_intros_mcp_mode(start_date: Optional[str] = None,
         print("    generate_mcp_request(start_date='2025-10-01')")
         return {
             "error": "MCP tools not available in Cursor IDE",
-            "solution": "Use generate_mcp_request() to create a Claude Code prompt"
+            "solution": "Use generate_mcp_request() to create a Claude Code prompt",
         }
-    
+
     # If we're in MCP mode, import the actual implementation
     try:
         try:
@@ -186,95 +190,90 @@ def extract_intros_mcp_mode(start_date: Optional[str] = None,
                 get_messages_for_timestamp_range,
                 parse_intro_message,
                 generate_welcome_message,
-                save_daily_intro_report
+                save_daily_intro_report,
             )
             from ..user_profile_search import safe_profile_search_for_daily_intros
         except ImportError:
             # Direct execution fallback
             import sys
             import os
-            sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+
+            sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
             from daily_intros import (
                 get_cutoff_timestamp,
                 get_messages_for_timestamp_range,
                 parse_intro_message,
                 generate_welcome_message,
-                save_daily_intro_report
+                save_daily_intro_report,
             )
             from user_profile_search import safe_profile_search_for_daily_intros
-        
+
         print("🚀 Running in MCP mode (Claude Code)")
-        print("="*60)
-        
+        print("=" * 60)
+
         # Get cutoff timestamp
         cutoff_timestamp = get_cutoff_timestamp(start_date)
-        
+
         # Get messages
         messages, error = get_messages_for_timestamp_range(cutoff_timestamp, end_date)
-        
+
         if error:
-            return {
-                "error": error,
-                "messages": []
-            }
-        
+            return {"error": error, "messages": []}
+
         # Process messages
         intro_data_list = []
         for message in messages:
             intro_data = parse_intro_message(message)
             if intro_data:
                 intro_data_list.append(intro_data)
-                
+
                 # Profile search if needed
-                if not intro_data['linkedin_link']:
-                    user_id = message.get('user', {}).get('id')
+                if not intro_data["linkedin_link"]:
+                    user_id = message.get("user", {}).get("id")
                     if user_id:
                         linkedin = safe_profile_search_for_daily_intros(
-                            user_id, 
-                            intro_data['username']
+                            user_id, intro_data["username"]
                         )
                         if linkedin:
-                            intro_data['linkedin_link'] = linkedin
-        
+                            intro_data["linkedin_link"] = linkedin
+
         # Generate welcome messages
         welcome_messages = []
         for intro_data in intro_data_list:
             welcome_msg = generate_welcome_message(intro_data)
             welcome_messages.append((intro_data, welcome_msg))
-        
+
         # Save report
-        output_date = end_date.split('T')[0] if end_date else None
+        output_date = end_date.split("T")[0] if end_date else None
         filename = save_daily_intro_report(welcome_messages, output_date=output_date)
-        
+
         return {
             "success": True,
             "filename": filename,
             "intro_count": len(welcome_messages),
-            "intros": intro_data_list
+            "intros": intro_data_list,
         }
-    
+
     except Exception as e:
-        return {
-            "error": f"Error in MCP mode: {str(e)}",
-            "success": False
-        }
+        return {"error": f"Error in MCP mode: {str(e)}", "success": False}
 
 
-def extract_intros_auto(start_date: Optional[str] = None,
-                       end_date: Optional[str] = None) -> Dict[str, Any]:
+def extract_intros_auto(
+    start_date: Optional[str] = None, end_date: Optional[str] = None
+) -> Dict[str, Any]:
     """
     Auto-detect environment and run appropriate mode
-    
+
     Args:
         start_date: Start date in YYYY-MM-DD format
         end_date: End date in YYYY-MM-DD format
-    
+
     Returns:
         Dictionary with results or request prompt
     """
     env = detect_execution_environment()
-    
-    if env == 'mcp':
+
+    if env == "mcp":
         print("🔧 Detected MCP environment - running extraction")
         return extract_intros_mcp_mode(start_date, end_date)
     else:
@@ -283,22 +282,22 @@ def extract_intros_auto(start_date: Optional[str] = None,
         return {
             "mode": "request_generated",
             "prompt": prompt,
-            "instructions": "Copy the prompt above and run it in Claude Code"
+            "instructions": "Copy the prompt above and run it in Claude Code",
         }
 
 
 if __name__ == "__main__":
     import sys
-    
+
     # Handle command line arguments
     start_date = sys.argv[1] if len(sys.argv) > 1 else None
     end_date = sys.argv[2] if len(sys.argv) > 2 else None
-    
+
     print("🤖 Intro Extraction API - Dual Mode")
-    print("="*60)
-    
+    print("=" * 60)
+
     result = extract_intros_auto(start_date, end_date)
-    
+
     if result.get("mode") == "request_generated":
         print("\n✅ Request generated successfully!")
         print("📋 Copy the prompt above and paste it into Claude Code")
@@ -308,4 +307,3 @@ if __name__ == "__main__":
         print(f"📊 Total introductions: {result['intro_count']}")
     else:
         print(f"\n❌ Error: {result.get('error')}")
-
