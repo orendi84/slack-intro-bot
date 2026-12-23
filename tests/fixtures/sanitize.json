@@ -1,0 +1,38 @@
+[
+  {
+    "text": "<script>alert(\"xss\")</script>",
+    "clean": "scriptalert(xss)/script"
+  },
+  {
+    "text": "javascript:alert(1)",
+    "clean": "alert(1)"
+  },
+  {
+    "text": "<img src=x onerror=alert(1)>",
+    "clean": "img src=x alert(1)"
+  },
+  {
+    "text": "test $(curl e.com) | `id`; a && b",
+    "clean": "test (curl e.com)  id a  b"
+  },
+  {
+    "text": "../../etc ..\\x",
+    "clean": "etc x"
+  },
+  {
+    "text": "Hello\u0000World\u0001\u001f\n\ttail  ",
+    "clean": "HelloWorld\n\ttail"
+  },
+  {
+    "text": "DATA:text/html",
+    "clean": "text/html"
+  },
+  {
+    "text": "onload = x",
+    "clean": "x"
+  },
+  {
+    "text": "O'Brien",
+    "clean": "OBrien"
+  }
+]

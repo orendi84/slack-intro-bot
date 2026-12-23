@@ -1,0 +1,152 @@
+[
+  {
+    "text": "https://linkedin.com/in/johndoe",
+    "message": "https://linkedin.com/in/johndoe",
+    "profile": "https://linkedin.com/in/johndoe"
+  },
+  {
+    "text": "Visit https://www.linkedin.com/in/jane-smith for more",
+    "message": "https://www.linkedin.com/in/jane-smith",
+    "profile": "https://www.linkedin.com/in/jane-smith"
+  },
+  {
+    "text": "<https://linkedin.com/in/johndoe>",
+    "message": "https://linkedin.com/in/johndoe",
+    "profile": "https://linkedin.com/in/johndoe"
+  },
+  {
+    "text": "(https://www.linkedin.com/in/jane-smith)",
+    "message": "https://www.linkedin.com/in/jane-smith",
+    "profile": "https://www.linkedin.com/in/jane-smith"
+  },
+  {
+    "text": "https://linkedin.com/pub/johndoe",
+    "message": null,
+    "profile": "https://linkedin.com/pub/johndoe"
+  },
+  {
+    "text": "linkedin.com/pub/jane-smith",
+    "message": null,
+    "profile": "https://linkedin.com/pub/jane-smith"
+  },
+  {
+    "text": "linkedin.com/in/johndoe",
+    "message": "https://linkedin.com/in/johndoe",
+    "profile": "https://linkedin.com/in/johndoe"
+  },
+  {
+    "text": "LINKEDIN.COM/IN/JOHNDOE",
+    "message": "https://LINKEDIN.COM/IN/JOHNDOE",
+    "profile": "https://linkedin.com/in/johndoe"
+  },
+  {
+    "text": "https://LinkedIn.com/in/JaneSmith",
+    "message": "https://LinkedIn.com/in/JaneSmith",
+    "profile": "https://linkedin.com/in/janesmith"
+  },
+  {
+    "text": "https://linkedin.com/in/john-doe-123456/",
+    "message": "https://linkedin.com/in/john-doe-123456/",
+    "profile": "https://linkedin.com/in/john-doe-123456/"
+  },
+  {
+    "text": "https://linkedin.com/in/x.",
+    "message": "https://linkedin.com/in/x",
+    "profile": "https://linkedin.com/in/x."
+  },
+  {
+    "text": "https://linkedin.com/in/x, more",
+    "message": "https://linkedin.com/in/x",
+    "profile": null
+  },
+  {
+    "text": "https://linkedin.com/in/x!",
+    "message": "https://linkedin.com/in/x",
+    "profile": null
+  },
+  {
+    "text": "https://linkedin.com/in/x/?utm=1",
+    "message": "https://linkedin.com/in/x/",
+    "profile": null
+  },
+  {
+    "text": "https://linkedin.com/in/x//",
+    "message": "https://linkedin.com/in/x/",
+    "profile": null
+  },
+  {
+    "text": "https://linkedin.com/in/johnlinkedin?x",
+    "message": "https://linkedin.com/in/john",
+    "profile": "https://linkedin.com/in/john"
+  },
+  {
+    "text": "https://linkedin.com/in/bobLinkedIn>",
+    "message": "https://linkedin.com/in/bobLinkedIn",
+    "profile": "https://linkedin.com/in/boblinkedin"
+  },
+  {
+    "text": "https://linkedin.com/in/amyThis is me",
+    "message": "https://linkedin.com/in/amy",
+    "profile": "https://linkedin.com/in/amythis"
+  },
+  {
+    "text": "https://linkedin.com/posts/a_b-activity-1?x=1 ok",
+    "message": "https://linkedin.com/posts/a_b-activity-1?x=1",
+    "profile": null
+  },
+  {
+    "text": "www.linkedin.com/in/w-w",
+    "message": "https://www.linkedin.com/in/w-w",
+    "profile": "https://linkedin.com/in/w-w"
+  },
+  {
+    "text": "https://notlinkedin.com/in/user",
+    "message": "https://linkedin.com/in/user",
+    "profile": "https://linkedin.com/in/user"
+  },
+  {
+    "text": "https://linkedin.com/in/",
+    "message": null,
+    "profile": null
+  },
+  {
+    "text": "https://linkedin.com/",
+    "message": null,
+    "profile": null
+  },
+  {
+    "text": "a https://linkedin.com/in/first, b https://linkedin.com/in/second",
+    "message": "https://linkedin.com/in/second",
+    "profile": "https://linkedin.com/in/second"
+  },
+  {
+    "text": "(linkedin.com/in/paren)",
+    "message": null,
+    "profile": null
+  },
+  {
+    "text": "https://linkedin.com/in/józsef ",
+    "message": "https://linkedin.com/in/józsef",
+    "profile": "https://linkedin.com/in/józsef"
+  },
+  {
+    "text": "https://linkedin.com/in/user- ",
+    "message": "https://linkedin.com/in/user-",
+    "profile": "https://linkedin.com/in/user-"
+  },
+  {
+    "text": "javascript:alert(1)",
+    "message": null,
+    "profile": null
+  },
+  {
+    "text": "",
+    "message": null,
+    "profile": null
+  },
+  {
+    "text": "   ",
+    "message": null,
+    "profile": null
+  }
+]

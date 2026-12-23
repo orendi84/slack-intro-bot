@@ -1,0 +1,54 @@
+{
+  "results": [
+    {
+      "user": {
+        "id": "U1",
+        "real_name": "jane DOE",
+        "name": "jane"
+      },
+      "raw_text": "Hi everyone, I'm Jane.\nBased in Berlin & working on \"AI\"; https://www.linkedin.com/in/jane-doe/",
+      "ts_time": "2025-11-02T10:00:00.000Z",
+      "permalink": "https://example.slack.com/archives/C1/p1"
+    },
+    {
+      "user": {
+        "id": "U2",
+        "real_name": "Gergő Ürge-Nagy",
+        "name": "gergo"
+      },
+      "raw_text": "Hello everyone! My name is Gergő <https://linkedin.com/in/gergo>",
+      "ts_time": "2025-11-02T10:00:00.000Z",
+      "permalink": "https://example.slack.com/archives/C1/p1"
+    },
+    {
+      "user": {
+        "id": "U3",
+        "real_name": "",
+        "name": "noname"
+      },
+      "raw_text": "hey all, fun fact: (https://linkedin.com/in/no.name) data: onclick= `x` $y",
+      "ts_time": "yesterday",
+      "permalink": ""
+    },
+    {
+      "user": {
+        "id": "U4",
+        "real_name": "Bob <script>Smith",
+        "name": "bob smith"
+      },
+      "raw_text": "hi all i am new here",
+      "ts_time": "2025-11-02T10:00:00.000Z",
+      "permalink": "https://x.slack.com/p2?thread_ts=1&cid=C1"
+    },
+    {
+      "user": {
+        "id": "U5",
+        "real_name": "Skip Me",
+        "name": "skip"
+      },
+      "raw_text": "lunch anyone?",
+      "ts_time": "2025-11-02T10:00:00.000Z",
+      "permalink": "https://example.slack.com/archives/C1/p1"
+    }
+  ]
+}
