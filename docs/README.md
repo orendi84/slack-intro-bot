@@ -2,6 +2,8 @@
 
 Welcome to the Slack Intro Bot documentation!
 
+> These documents describe the earlier Python version. For the current Rust CLI see the [README](../README.md).
+
 ## 📚 Main Documentation
 
 ### Getting Started

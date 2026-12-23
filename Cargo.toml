@@ -1,0 +1,25 @@
+[package]
+name = "slack-intro-bot"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Draft welcome messages for new Slack introductions"
+publish = false
+
+[dependencies]
+anyhow = "1.0.105"
+chrono = { version = "0.4.46", features = ["serde"] }
+clap = { version = "4.6.10", features = ["derive"] }
+regex = "1.13.2"
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls", "query", "http2"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+thiserror = "2.0.23"
+tokio = { version = "1.55.0", features = ["macros", "rt-multi-thread", "time"] }
+tracing = "0.1.45"
+tracing-subscriber = "0.3.24"
+
+[dev-dependencies]
+tempfile = "3.27.0"
+tokio = { version = "1.55.0", features = ["test-util", "macros", "rt-multi-thread"] }
+wiremock = "0.6.5"

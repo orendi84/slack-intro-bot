@@ -1,17 +1,14 @@
 # Slack Intros Extraction
 
-Extract introduction messages from the #intros Slack channel using the dual-mode intro extraction API.
+Generate the daily report of introductions from the #intros Slack channel.
 
-**Steps:**
-1. Calculate date range: Use (current_date - 2 days) as start_date and (current_date + 1 day) as end_date (format: YYYY-MM-DD)
-2. Navigate to ~/Developments/slack-intro-bot and run the intro extraction API: `python3 intro_extraction.py <start_date> <end_date>`
-3. The script will generate a request with parameters for Claude Code to execute
-4. Use the Slack MCP tools (mcp__zapier__slack_find_message, mcp__zapier__slack_find_user_by_id, mcp__zapier__slack_api_request_beta) to:
-   - Search for messages in #intros channel
-   - Extract introduction messages
-   - Get LinkedIn profiles from messages and user profiles
-5. Generate personalized welcome messages using the template: 'Aloha {FirstName}!\n\nWelcome to Lenny's podcast community!\n\nHave a wonderful day!'
-6. Create markdown report in ~/Developments/slack-intro-bot/welcome_messages/ named daily_intros_YYYY-MM-DD.md where YYYY-MM-DD is TODAY's date
-7. Report back the results location when done
+Work in ~/Developments/slack-intro-bot. Build once with `cargo build --release`.
 
-**Example:** If today is 2025-10-31, use start_date=2025-10-29 (current_date - 2 days), end_date=2025-11-01 (current_date + 1 day), and create file daily_intros_2025-10-31.md
+**If `SLACK_USER_TOKEN` is set:** run `target/release/slack-intro-bot` and report where the file was saved.
+
+**Otherwise, fetch with the Slack MCP tools:**
+1. Calculate the date range: start_date is today minus 2 days, end_date is today plus 1 day (YYYY-MM-DD).
+2. Run `target/release/slack-intro-bot request <start_date> <end_date>` and follow the steps it prints, using `mcp__zapier__slack_find_message` and `mcp__zapier__slack_find_user_by_id`.
+3. Report where the file was saved.
+
+The binary does the filtering, LinkedIn extraction, welcome drafts and report formatting. Do not write the report by hand.
