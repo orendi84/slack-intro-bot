@@ -110,12 +110,14 @@ struct ExportMessage {
     raw_text: Option<String>,
     text: Option<String>,
     ts_time: String,
+    #[serde(default)]
     permalink: String,
 }
 
 #[derive(Deserialize)]
 struct ExportUser {
     id: String,
+    #[serde(default)]
     real_name: String,
     name: String,
 }
@@ -162,13 +164,25 @@ pub fn newer_than(messages: &mut Vec<Message>, since: &str, truncated: bool) -> 
     truncated && messages.len() == before
 }
 
+/// The resume checkpoint a report provides: its newest timestamp, unless the
+/// report is incomplete.
+pub fn checkpoint_of(content: &str) -> Option<String> {
+    static STAMP: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z").expect("static pattern")
+    });
+    if content.lines().any(|l| l == report::INCOMPLETE_MARKER) {
+        return None;
+    }
+    STAMP
+        .find_iter(content)
+        .map(|m| m.as_str().to_string())
+        .max()
+}
+
 /// The newest timestamp in the latest report from before `today`, or in today's
 /// if there is no earlier one. Incomplete reports and reports without any
 /// timestamp are passed over.
 pub fn cutoff_from_reports(dir: &Path, today: NaiveDate) -> String {
-    static STAMP: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z").expect("static pattern")
-    });
     let mut names: Vec<String> = fs::read_dir(dir)
         .into_iter()
         .flatten()
@@ -186,13 +200,7 @@ pub fn cutoff_from_reports(dir: &Path, today: NaiveDate) -> String {
     names
         .iter()
         .filter_map(|name| fs::read_to_string(dir.join(name)).ok())
-        .filter(|content| !content.lines().any(|l| l == report::INCOMPLETE_MARKER))
-        .find_map(|content| {
-            STAMP
-                .find_iter(&content)
-                .map(|m| m.as_str().to_string())
-                .max()
-        })
+        .find_map(|content| checkpoint_of(&content))
         .unwrap_or_else(|| DEFAULT_CUTOFF.to_string())
 }
 
@@ -224,6 +232,18 @@ mod tests {
         assert_eq!(messages[0].timestamp, "2025-11-02T11:00:00.001Z");
         assert!(newer_than(&mut messages, since, true));
         assert!(!newer_than(&mut messages, since, false));
+    }
+
+    #[test]
+    fn export_without_real_name_or_permalink_is_accepted() {
+        let messages = parse_export(
+            r#"{"results": [{"user": {"id": "U1", "name": "jd"},
+                "text": "hi all", "ts_time": "2025-11-02T09:00:00.000Z"}]}"#,
+        )
+        .unwrap();
+        assert_eq!(messages[0].username, "jd");
+        assert!(messages[0].real_name.is_empty());
+        assert!(messages[0].permalink.is_empty());
     }
 
     #[test]

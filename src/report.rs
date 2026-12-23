@@ -40,15 +40,35 @@ pub fn render(body: Body<'_>, date: NaiveDate, generated_at: NaiveDateTime) -> S
                 "## Summary\n\nFound **{}** introduction(s) from recent days.\n\n---\n\n",
                 items.len()
             );
-            let entries: Vec<String> = items
-                .iter()
-                .enumerate()
-                .map(|(i, (intro, welcome))| entry(i + 1, intro, welcome))
-                .collect();
-            out += &entries.join("---\n\n");
+            out += &entries(items, 1);
         }
     }
     out
+}
+
+fn entries(items: &[(Intro, String)], first: usize) -> String {
+    let entries: Vec<String> = items
+        .iter()
+        .zip(first..)
+        .map(|((intro, welcome), number)| entry(number, intro, welcome))
+        .collect();
+    entries.join("---\n\n")
+}
+
+/// Add newer introductions after those already in a rendered report. Returns
+/// `None` if the report has no introduction count to extend.
+pub fn append(existing: &str, items: &[(Intro, String)]) -> Option<String> {
+    if items.is_empty() {
+        return Some(existing.to_string());
+    }
+    let (head, tail) = existing.split_once("Found **")?;
+    let (count, tail) = tail.split_once("**")?;
+    let count: usize = count.parse().ok()?;
+    Some(format!(
+        "{head}Found **{}**{tail}---\n\n{}",
+        count + items.len(),
+        entries(items, count + 1)
+    ))
 }
 
 fn entry(number: usize, intro: &Intro, welcome: &str) -> String {
@@ -126,4 +146,39 @@ pub fn save(
     file.set_permissions(std::os::unix::fs::PermissionsExt::from_mode(0o600))?;
     file.write_all(content.as_bytes())?;
     Ok(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{intro, pipeline};
+
+    #[test]
+    fn repeated_runs_preserve_report_and_checkpoint() {
+        let item = |second: u8| {
+            let message = intro::Message {
+                real_name: format!("User {second}"),
+                text: "hi all".into(),
+                timestamp: format!("2025-11-02T09:00:0{second}.000Z"),
+                ..intro::Message::default()
+            };
+            (intro::parse(&message).unwrap(), "welcome".to_string())
+        };
+        let date = "2025-11-02".parse().unwrap();
+        let first = render(Body::Intros(&[item(1)]), date, NaiveDateTime::default());
+
+        assert_eq!(append(&first, &[]).unwrap(), first);
+
+        let second = append(&first, &[item(2)]).unwrap();
+        let both = [item(1), item(2)];
+        assert_eq!(
+            second,
+            render(Body::Intros(&both), date, NaiveDateTime::default())
+        );
+        assert_eq!(
+            pipeline::checkpoint_of(&second).unwrap(),
+            "2025-11-02T09:00:02.000Z"
+        );
+        assert_eq!(append("no count here", &[item(2)]), None);
+    }
 }

@@ -231,10 +231,29 @@ async fn execute(
         content += &report::incomplete_notice();
     }
 
+    let dir = args.output_dir.as_deref().unwrap_or(&config.output_dir);
+    // When resuming from the very report about to be written, extend it: the
+    // search left out everything it already lists.
+    let checkpoint = since.and_then(|since| {
+        fs::read_to_string(dir.join(report::file_name(date)))
+            .ok()
+            .filter(|old| pipeline::checkpoint_of(old).as_deref() == Some(since))
+    });
+    let mut keep_existing = false;
+    if let Some(old) = checkpoint {
+        // A failed or truncated search must not replace the checkpoint.
+        match report::append(&old, &items) {
+            Some(merged) if failure.is_none() && !incomplete => content = merged,
+            _ => keep_existing = true,
+        }
+    }
+
     if args.dry_run {
         print!("{content}");
+    } else if keep_existing {
+        tracing::warn!("existing report left unchanged; printing this run instead");
+        print!("{content}");
     } else {
-        let dir = args.output_dir.as_deref().unwrap_or(&config.output_dir);
         let path = report::save(&std::env::current_dir()?, dir, date, &content)?;
         println!("Report saved to: {}", path.display());
         tracing::info!(
