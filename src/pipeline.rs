@@ -10,7 +10,7 @@ use serde_json::Value;
 
 use crate::{
     intro::{self, Intro, Message},
-    linkedin,
+    linkedin, report,
     slack::{self, SlackClient},
 };
 
@@ -147,8 +147,24 @@ pub fn search_query(channel: &str, start: &str, end: Option<NaiveDate>) -> Strin
     }
 }
 
-/// The newest timestamp in the latest report from before `today`, or in the
-/// newest report of all if there is no earlier one.
+/// The day to search after so that the whole day of `stamp` is included,
+/// since Slack's `after:` is exclusive.
+pub fn resume_after(stamp: &str) -> anyhow::Result<NaiveDate> {
+    let day: NaiveDate = stamp.get(..10).unwrap_or(stamp).parse()?;
+    day.pred_opt().context("checkpoint date is out of range")
+}
+
+/// Drop messages not newer than `since`. Returns whether newer ones may still be
+/// missing: results are newest first, so reaching `since` means none are.
+pub fn newer_than(messages: &mut Vec<Message>, since: &str, truncated: bool) -> bool {
+    let before = messages.len();
+    messages.retain(|m| m.timestamp.as_str() > since);
+    truncated && messages.len() == before
+}
+
+/// The newest timestamp in the latest report from before `today`, or in today's
+/// if there is no earlier one. Incomplete reports and reports without any
+/// timestamp are passed over.
 pub fn cutoff_from_reports(dir: &Path, today: NaiveDate) -> String {
     static STAMP: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z").expect("static pattern")
@@ -161,21 +177,74 @@ pub fn cutoff_from_reports(dir: &Path, today: NaiveDate) -> String {
         .filter_map(|e| e.file_name().into_string().ok())
         .filter(|n| n.starts_with("daily_intros_") && n.ends_with(".md"))
         .collect();
-    names.sort();
+    names.sort_by(|a, b| b.cmp(a));
     let today = format!("daily_intros_{today}.md");
-    let latest = names
-        .iter()
-        .rev()
-        .find(|n| **n != today)
-        .or_else(|| names.last());
+    if names.iter().any(|n| *n != today) {
+        names.retain(|n| *n != today);
+    }
 
-    latest
-        .and_then(|name| fs::read_to_string(dir.join(name)).ok())
-        .and_then(|content| {
+    names
+        .iter()
+        .filter_map(|name| fs::read_to_string(dir.join(name)).ok())
+        .filter(|content| !content.lines().any(|l| l == report::INCOMPLETE_MARKER))
+        .find_map(|content| {
             STAMP
                 .find_iter(&content)
                 .map(|m| m.as_str().to_string())
                 .max()
         })
         .unwrap_or_else(|| DEFAULT_CUTOFF.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resume_includes_cutoff_day_and_filters_by_full_timestamp() {
+        let since = "2025-11-02T11:00:00.000Z";
+        let after = resume_after(since).unwrap().to_string();
+        assert_eq!(
+            search_query("intros", &after, None),
+            "in:intros after:2025-11-01"
+        );
+
+        let message = |timestamp: &str| Message {
+            timestamp: timestamp.into(),
+            ..Message::default()
+        };
+        let mut messages = vec![
+            message("2025-11-02T11:00:00.001Z"),
+            message(since),
+            message("2025-11-02T10:59:59.999Z"),
+        ];
+        // The search reached the checkpoint, so truncation lost nothing new.
+        assert!(!newer_than(&mut messages, since, true));
+        assert_eq!(messages.len(), 1);
+        assert_eq!(messages[0].timestamp, "2025-11-02T11:00:00.001Z");
+        assert!(newer_than(&mut messages, since, true));
+        assert!(!newer_than(&mut messages, since, false));
+    }
+
+    #[test]
+    fn incomplete_report_does_not_advance_checkpoint() {
+        let dir = tempfile::tempdir().unwrap();
+        let write = |day: &str, body: String| {
+            fs::write(
+                dir.path().join(report::file_name(day.parse().unwrap())),
+                body,
+            )
+            .unwrap()
+        };
+        write("2025-11-01", "2025-11-01T09:00:00.000Z".into());
+        write(
+            "2025-11-02",
+            format!("2025-11-02T09:00:00.000Z{}", report::incomplete_notice()),
+        );
+        write("2025-11-03", "no introductions".into());
+        assert_eq!(
+            cutoff_from_reports(dir.path(), "2025-11-04".parse().unwrap()),
+            "2025-11-01T09:00:00.000Z"
+        );
+    }
 }

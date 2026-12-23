@@ -87,7 +87,8 @@ async fn search_resolve_and_profile_lookup() {
     let messages = slack
         .search_messages("in:intros after:2025-11-01", 100)
         .await
-        .unwrap();
+        .unwrap()
+        .messages;
     assert_eq!(messages.len(), 2);
     assert_eq!(messages[0].real_name, "Jane Doe");
     assert_eq!(messages[0].timestamp, "2023-11-14T22:13:20.000Z");
@@ -118,7 +119,11 @@ async fn api_errors_and_malformed_bodies_fail() {
     ] {
         let server = MockServer::start().await;
         mock(&server, "search.messages", body).await;
-        let error = client(&server).search_messages("q", 10).await.unwrap_err();
+        let error = client(&server)
+            .search_messages("q", 10)
+            .await
+            .err()
+            .unwrap();
         assert!(error.to_string().contains(expected), "{error}");
         assert!(!format!("{error:?}").contains("test-token"));
     }
@@ -135,7 +140,7 @@ async fn retries_after_rate_limit() {
         .await;
     mock(&server, "search.messages", page(json!([]), 0)).await;
     let messages = client(&server).search_messages("q", 10).await.unwrap();
-    assert!(messages.is_empty());
+    assert!(messages.messages.is_empty());
 }
 
 #[tokio::test]
@@ -146,6 +151,25 @@ async fn gives_up_when_rate_limit_persists() {
         .expect(4)
         .mount(&server)
         .await;
-    let error = client(&server).search_messages("q", 10).await.unwrap_err();
+    let error = client(&server)
+        .search_messages("q", 10)
+        .await
+        .err()
+        .unwrap();
     assert!(matches!(error, SlackError::Status { .. }), "{error}");
+}
+
+#[tokio::test]
+async fn reports_truncation_only_when_matches_are_left_out() {
+    let bot = || found(Value::Null, "hi all");
+    for (matches, pages, limit, truncated) in [
+        (json!([bot(), bot()]), 1, 2, false),
+        (json!([bot(), bot()]), 2, 2, true),
+        (json!([bot(), bot()]), 1, 1, true),
+    ] {
+        let server = MockServer::start().await;
+        mock(&server, "search.messages", page(matches, pages)).await;
+        let search = client(&server).search_messages("q", limit).await.unwrap();
+        assert_eq!(search.truncated, truncated, "pages {pages}, limit {limit}");
+    }
 }

@@ -94,6 +94,13 @@ fn iso_timestamp(ts: &str) -> Option<String> {
     Some(time.format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string())
 }
 
+/// Messages matched by a search, newest first.
+pub struct Search {
+    pub messages: Vec<Message>,
+    /// Slack had more matches than the limit, so the oldest ones are missing.
+    pub truncated: bool,
+}
+
 pub struct SlackClient {
     http: reqwest::Client,
     base: String,
@@ -179,14 +186,11 @@ impl SlackClient {
     }
 
     /// Search messages, newest first, up to `limit`.
-    pub async fn search_messages(
-        &self,
-        query: &str,
-        limit: usize,
-    ) -> Result<Vec<Message>, SlackError> {
+    pub async fn search_messages(&self, query: &str, limit: usize) -> Result<Search, SlackError> {
         // Page size stays fixed across pages so that page offsets line up.
         let count = limit.min(PAGE_SIZE).to_string();
         let mut matches = Vec::new();
+        let mut more_pages = false;
         for page in 1.. {
             let page_number = page.to_string();
             let response: SearchResponse = self
@@ -203,9 +207,11 @@ impl SlackClient {
                 .await?;
             matches.extend(response.messages.matches);
             if matches.len() >= limit || page >= response.messages.paging.pages {
+                more_pages = page < response.messages.paging.pages;
                 break;
             }
         }
+        let truncated = more_pages || matches.len() > limit;
         matches.truncate(limit);
 
         let mut users: HashMap<String, User> = HashMap::new();
@@ -235,7 +241,10 @@ impl SlackClient {
                 permalink: found.permalink,
             });
         }
-        Ok(messages)
+        Ok(Search {
+            messages,
+            truncated,
+        })
     }
 
     /// The user's profile as `{"profile": {...}}`, including custom fields.

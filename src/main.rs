@@ -108,11 +108,11 @@ async fn dispatch(cli: Cli) -> anyhow::Result<ExitCode> {
         Some(Command::Run(args)) => run(&config, args).await,
         Some(Command::Auto(range)) if token().is_some() => {
             // Without a start date, resume from the newest timestamp already reported.
-            let start = match range.start {
-                Some(start) => start,
+            let (start, since) = match range.start {
+                Some(start) => (start, None),
                 None => {
                     let stamp = pipeline::cutoff_from_reports(&config.output_dir, today);
-                    stamp.get(..10).unwrap_or(&stamp).parse()?
+                    (pipeline::resume_after(&stamp)?, Some(stamp))
                 }
             };
             let query = pipeline::search_query(&config.channel, &start.to_string(), range.end);
@@ -120,7 +120,7 @@ async fn dispatch(cli: Cli) -> anyhow::Result<ExitCode> {
                 output_date: range.end,
                 ..RunArgs::default()
             };
-            execute(&config, args, query).await
+            execute(&config, args, query, since.as_deref()).await
         }
         Some(Command::Auto(range)) => {
             print_request(&config, range, None)?;
@@ -156,12 +156,18 @@ async fn run(config: &Config, args: RunArgs) -> anyhow::Result<ExitCode> {
     let start = args.start.unwrap_or(today - Days::new(2));
     let end = args.end.unwrap_or(today + Days::new(1));
     let query = pipeline::search_query(&config.channel, &start.to_string(), Some(end));
-    execute(config, args, query).await
+    execute(config, args, query, None).await
 }
 
 /// Fetch, process and write. A failed Slack search still produces a report
-/// that records the error, and the exit status is non-zero.
-async fn execute(config: &Config, args: RunArgs, query: String) -> anyhow::Result<ExitCode> {
+/// that records the error, and the exit status is non-zero. `since` drops
+/// messages already reported.
+async fn execute(
+    config: &Config,
+    args: RunArgs,
+    query: String,
+    since: Option<&str>,
+) -> anyhow::Result<ExitCode> {
     let date = args
         .output_date
         .unwrap_or_else(|| Local::now().date_naive());
@@ -170,6 +176,7 @@ async fn execute(config: &Config, args: RunArgs, query: String) -> anyhow::Resul
     };
 
     let client;
+    let mut incomplete = false;
     let fetched = if let Some(input) = &args.input {
         let messages = pipeline::parse_export(&read(input)?)?;
         let offline: HashMap<_, _> = match &args.profiles {
@@ -183,7 +190,16 @@ async fn execute(config: &Config, args: RunArgs, query: String) -> anyhow::Resul
         client
             .search_messages(&query, config.search_limit)
             .await
-            .map(|m| (m, Profiles::Slack(&client, config.profile_timeout)))
+            .map(|mut found| {
+                incomplete = match since {
+                    Some(since) => {
+                        pipeline::newer_than(&mut found.messages, since, found.truncated)
+                    }
+                    None => found.truncated,
+                };
+                let profiles = Profiles::Slack(&client, config.profile_timeout);
+                (found.messages, profiles)
+            })
             .map_err(|e| e.to_string())
     } else {
         Err(format!("{TOKEN_VAR} is not set"))
@@ -206,7 +222,14 @@ async fn execute(config: &Config, args: RunArgs, query: String) -> anyhow::Resul
         Some(info) => Body::Error(info),
         None => Body::Intros(&items),
     };
-    let content = report::render(body, date, Local::now().naive_local());
+    let mut content = report::render(body, date, Local::now().naive_local());
+    if incomplete {
+        tracing::warn!(
+            limit = config.search_limit,
+            "search truncated; this report will not advance the resume checkpoint"
+        );
+        content += &report::incomplete_notice();
+    }
 
     if args.dry_run {
         print!("{content}");

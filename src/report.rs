@@ -87,6 +87,17 @@ fn entry(number: usize, intro: &Intro, welcome: &str) -> String {
     )
 }
 
+/// Appended to a report whose search was cut off. Such a report is never used
+/// as a resume checkpoint, because older messages are missing from it.
+pub const INCOMPLETE_MARKER: &str = "<!-- incomplete: not a resume checkpoint -->";
+
+pub fn incomplete_notice() -> String {
+    format!(
+        "\n**⚠️ Incomplete:** the search hit SLACK_SEARCH_LIMIT, so older messages are missing. \
+         Raise the limit (up to 1000) and run again.\n\n{INCOMPLETE_MARKER}\n"
+    )
+}
+
 pub fn file_name(date: NaiveDate) -> String {
     format!("daily_intros_{date}.md")
 }
