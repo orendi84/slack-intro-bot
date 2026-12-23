@@ -143,7 +143,11 @@ fn print_request(config: &Config, range: Range, output: Option<PathBuf>) -> anyh
         fs::write(&path, serde_json::to_string_pretty(&request)?)
             .with_context(|| format!("cannot write {}", path.display()))?;
     }
-    print!("{}", request.prompt(&config.channel, now.date()));
+    let binary = std::env::current_exe().ok();
+    print!(
+        "{}",
+        request.prompt(&config.channel, now.date(), binary.as_deref())
+    );
     Ok(())
 }
 

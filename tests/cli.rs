@@ -102,6 +102,8 @@ fn request_mode_prints_prompt_and_saves_json() {
         let prompt = String::from_utf8(out.stdout).unwrap();
         assert!(prompt.contains("in:intros after:2025-10-01 before:2025-10-09"));
         assert!(prompt.contains("mcp_Zapier_slack_find_message"));
+        let command = format!("'{}' run --input ", env!("CARGO_BIN_EXE_slack-intro-bot"));
+        assert!(prompt.contains(&command));
     }
     let saved = std::fs::read_to_string(dir.path().join("req/r.json")).unwrap();
     assert!(saved.contains("\"start_date\": \"2025-10-01\""));

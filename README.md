@@ -11,6 +11,8 @@ cargo build --release
 # binary: target/release/slack-intro-bot
 ```
 
+The build does not put the binary on `PATH`. In the examples below, `slack-intro-bot` stands for `./target/release/slack-intro-bot`.
+
 ## Two ways to run
 
 ### Direct (Slack Web API)
@@ -38,7 +40,7 @@ slack-intro-bot request 2025-10-01 2025-10-09   # prints the prompt to give the 
 slack-intro-bot run --input intro_results.json --profiles intro_profiles.json
 ```
 
-`auto` prints the same prompt when `SLACK_USER_TOKEN` is not set.
+`auto` prints the same prompt when `SLACK_USER_TOKEN` is not set. The report command in the prompt uses the full path of the binary that printed it, so the binary does not need to be on `PATH`.
 
 `--input` takes the search response:
 
